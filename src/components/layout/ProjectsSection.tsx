@@ -8,132 +8,7 @@ import {
   GitHubLogoIcon,
 } from "@radix-ui/react-icons";
 import { cn } from "@/lib/utils";
-
-const TECH_ICONS: Record<string, { icon: string }> = {
-  "Next.js": {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg",
-  },
-  React: {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg",
-  },
-  TypeScript: {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg",
-  },
-  "Tailwind CSS": {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg",
-  },
-  "Spring Boot": {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/spring/spring-original.svg",
-  },
-  PostgreSQL: {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg",
-  },
-  Redis: {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/redis/redis-original.svg",
-  },
-  RabbitMQ: {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rabbitmq/rabbitmq-original.svg",
-  },
-  Docker: {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg",
-  },
-  "Node.js": {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg",
-  },
-  MongoDB: {
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mongodb/mongodb-original.svg",
-  },
-};
-
-interface ProjectItem {
-  name: string;
-  tagline: string;
-  status?: string;
-  year: string;
-  category: string;
-  href: string;
-  github?: string;
-  live?: string;
-  technologies: string[];
-  highlights: string[];
-}
-
-const PROJECTS_DATA: ProjectItem[] = [
-  {
-    name: "CareCircle",
-    tagline: "Elder-Care Coordination & Alert Platform",
-    status: "Active",
-    year: "2026",
-    category: "Full Stack Architecture",
-    href: "/projects/carecircle",
-    github: "https://github.com/dev-yash05/carecircle",
-    live: "https://carecircle.yashn.me",
-    technologies: [
-      "Next.js",
-      "TypeScript",
-      "Tailwind CSS",
-      "Spring Boot",
-      "PostgreSQL",
-      "Redis",
-      "RabbitMQ",
-      "Docker",
-    ],
-    highlights: [
-      "Architected a modular monolith backend in Spring Boot with PostgreSQL persistence and strict RBAC security.",
-      "Implemented distributed rate limiting using Bucket4j backed by Redis to protect critical care-alert endpoints.",
-      "Engineered reliable asynchronous event dispatching via the transactional outbox pattern with RabbitMQ.",
-    ],
-  },
-  {
-    name: "Lanos Web Platform",
-    tagline: "Multi-Tenant Corporate, EdTech & R&D Portal",
-    status: "Live",
-    year: "2026",
-    category: "Frontend & Motion Engineering",
-    href: "/projects/lanos",
-    live: "https://lanos-beta.vercel.app",
-    technologies: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
-    highlights: [
-      "Built a multi-tenant web platform unifying EdTech, IT Solutions, and R&D portals under a cohesive design system.",
-      "Crafted custom scroll-bound micro-animations and interactive timeline sequences using GSAP.",
-      "Optimized Core Web Vitals and initial server render payloads utilizing Next.js 16 App Router and React Compiler.",
-    ],
-  },
-  {
-    name: "Samriddhi Travels",
-    tagline: "Intercity Vehicle Rental & Lead Generation Engine",
-    status: "Live",
-    year: "2026",
-    category: "Client Production App",
-    href: "/projects/samriddhi-travels",
-    live: "https://samriddhitravelsindore.vercel.app",
-    technologies: ["Next.js", "TypeScript", "Tailwind CSS"],
-    highlights: [
-      "Designed and deployed a high-conversion vehicle booking platform with instant WhatsApp itinerary integration.",
-      "Structured SEO-optimized dynamic route pages and transparent pricing tiers for intercity travel packages.",
-    ],
-  },
-  {
-    name: "Forever E-Commerce",
-    tagline: "Full-Stack MERN & Spring Boot Commerce Engine",
-    year: "2025",
-    category: "Full Stack Web App",
-    href: "/projects/forever",
-    github: "https://github.com/dev-yash05/forever",
-    technologies: [
-      "React",
-      "Node.js",
-      "MongoDB",
-      "Tailwind CSS",
-      "Spring Boot",
-      "PostgreSQL",
-    ],
-    highlights: [
-      "Developed complete storefront, cart management, and admin inventory control workflows.",
-      "Secured API routes with stateless JWT authentication, HttpOnly cookies, and role-based access control.",
-    ],
-  },
-];
+import { PROJECTS_DATA, TECH_ICONS } from "@/lib/projects-data";
 
 export function ProjectsSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -159,7 +34,7 @@ export function ProjectsSection() {
 
           return (
             <div
-              key={project.name}
+              key={project.slug}
               className="border-b border-border pb-6 last:border-none transition-colors"
             >
               {/* HEADER ROW */}
@@ -222,15 +97,15 @@ export function ProjectsSection() {
                     </h4>
                     <div className="flex flex-wrap items-center gap-2">
                       {project.technologies.map((tech) => {
-                        const iconData = TECH_ICONS[tech];
+                        const iconUrl = TECH_ICONS[tech];
                         return (
                           <div
                             key={tech}
                             className="group/badge inline-flex items-center h-8 px-2.5 rounded-lg border border-border bg-muted/40 hover:bg-muted hover:border-accent/40 transition-all duration-200 cursor-default"
                           >
-                            {iconData && (
+                            {iconUrl && (
                               <img
-                                src={iconData.icon}
+                                src={iconUrl}
                                 alt={tech}
                                 className="h-4 w-4 shrink-0"
                               />
@@ -262,7 +137,7 @@ export function ProjectsSection() {
                   {/* ACTION LINKS */}
                   <div className="flex items-center gap-4 pt-1 text-xs font-medium text-muted-foreground">
                     <Link
-                      href={project.href}
+                      href={`/projects/${project.slug}`}
                       className="text-foreground hover:text-accent underline underline-offset-4 decoration-border hover:decoration-accent flex items-center gap-1 transition-colors"
                     >
                       Read Case Study →

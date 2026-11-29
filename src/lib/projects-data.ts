@@ -65,9 +65,205 @@ export const TECH_ICONS: Record<string, string> = {
     "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg",
   MongoDB:
     "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mongodb/mongodb-original.svg",
+  "Express.js":
+    "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg",
 };
 
 export const PROJECTS_DATA: ProjectCaseStudy[] = [
+  {
+    slug: "triggerad-ai",
+    name: "TriggerAd AI",
+    tagline:
+      "Context-aware hyper-local ad-serving engine powered by live weather, AQI signals, and Gemini AI.",
+    status: "Active",
+    year: "2026",
+    category: "Full Stack",
+    github: "https://github.com/dev-yash05/TriggerAd-AI",
+    technologies: ["Next.js", "TypeScript", "MongoDB", "Tailwind CSS"],
+    highlights: [
+      "Built a full-stack ad-serving engine in Next.js (App Router) and MongoDB that evaluates live weather and AQI signals via a priority-based rule engine.",
+      "Integrated the Gemini API in structured JSON mode to auto-generate localized ad headlines and CTAs tailored to real-time city conditions.",
+      "Engineered MongoDB TTL-indexed caching for both external environmental signals and LLM creatives to cut latency and API costs.",
+    ],
+    overview: {
+      problem:
+        "Static digital ad campaigns waste impressions by serving irrelevant products regardless of local conditions—like pitching outdoor gear during hazardous air quality or winter wear during a heatwave.",
+      solution:
+        "TriggerAd AI ingests live city-level weather and AQI telemetry, evaluates configurable priority rules to select the highest-relevance campaign, and dynamically generates localized ad copy with an interactive simulator to test overrides and track telemetry.",
+      role: "Full Stack Engineer",
+      timeline: "Nov 2026",
+    },
+    architecture: {
+      summary:
+        "The `/api/serve` endpoint resolves city-level environmental data through a TTL cache layer before running a deterministic priority rule engine and conditionally invoking the Gemini API for creative generation.",
+      asciiFlow: `[Client / Simulator Dashboard]
+       │ (GET /api/serve?city=Delhi)
+       ▼
+[Next.js App Router API Layer]
+  ├── Signal Cache Check ──► [MongoDB (TTL Signal Cache)]
+  │        └── (Cache Miss) ──► [Open-Meteo Weather & AQI API]
+  ├── Priority Rule Engine (e.g., aqi > 150, priority 10)
+  └── Creative Generator ──► [MongoDB (TTL Creative Cache)]
+           └── (Cache Miss) ──► [Gemini API (JSON Mode)]
+       │
+       ▼
+[Telemetry Logger] ──► [MongoDB (Impressions & Clicks)]`,
+      nodes: [
+        {
+          layer: "Ad-Serving API",
+          component: "Next.js App Router (`/api/serve`)",
+          description:
+            "Orchestrates signal ingestion, rule evaluation, creative synthesis, and impression logging in a single low-latency pipeline.",
+        },
+        {
+          layer: "Rule & Simulation Engine",
+          component: "TypeScript Priority Evaluator",
+          description:
+            "Matches real-time or manually overridden weather/AQI thresholds against active campaigns, resolving conflicts by priority rank.",
+        },
+        {
+          layer: "AI Creative Layer",
+          component: "Gemini API (Structured JSON)",
+          description:
+            "Generates context-aware headlines, body copy, and CTAs grounded in live local conditions.",
+        },
+        {
+          layer: "Storage & Caching",
+          component: "MongoDB + TTL Indexes",
+          description:
+            "Persists campaign rules, impression-to-click telemetry, and auto-expiring caches for Open-Meteo signals and LLM outputs.",
+        },
+      ],
+    },
+    decisions: [
+      {
+        title: "MongoDB TTL Indexes over a Separate Redis Instance",
+        rationale:
+          "Kept infrastructure lightweight by using MongoDB's native TTL expiration for signal and creative caches alongside campaign and telemetry collections.",
+        tradeoff:
+          "Slightly higher read latency than an in-memory Redis cache, though sub-10ms reads are well within ad-serving budgets at this scale.",
+      },
+      {
+        title: "Deterministic Rule Engine Before LLM Generation",
+        rationale:
+          "Separating campaign selection (strict threshold rules) from copy generation (Gemini API) ensures predictable ad matching and prevents LLM hallucinations from picking the wrong campaign.",
+        tradeoff:
+          "Requires maintaining structured rule schemas rather than relying on free-form prompt matching.",
+      },
+    ],
+    metricsAndOutcomes: [
+      "Eliminated redundant Open-Meteo and Gemini API calls on repeated city requests via dual-layer MongoDB TTL caching.",
+      "Built an interactive multi-city simulator supporting live signal overrides and real-time impression-to-click telemetry.",
+    ],
+    retrospective: {
+      lessonsLearned:
+        "Enforcing strict JSON output on the Gemini API required targeting the `v1beta` endpoint with explicit response schemas; catching malformed LLM payloads early prevented cascading 500 errors on `/api/serve`.",
+      futureRoadmap: [
+        "Add A/B testing variants per campaign rule with automatic CTR-weighted winner selection.",
+        "Support geo-fenced radius targeting and webhook alerts when extreme weather campaigns activate.",
+      ],
+    },
+  },
+  {
+    slug: "quickai",
+    name: "QuickAI",
+    tagline:
+      "Multi-tool AI SaaS platform for content generation, resume review, and image processing.",
+    status: "Live",
+    year: "2025",
+    category: "Full Stack",
+    github: "https://github.com/dev-yash05/QuickAI",
+    live: "https://quick-ai-zeta-hazel.vercel.app/",
+    technologies: [
+      "React",
+      "Node.js",
+      "Express.js",
+      "PostgreSQL",
+      "Tailwind CSS",
+    ],
+    highlights: [
+      "Developed a multi-tool AI SaaS web application featuring automated article generation, AI resume review, text-to-image generation (Clipdrop), and background/object removal (Cloudinary).",
+      "Implemented secure user authentication and session management with Clerk alongside persistent usage and content storage in Neon PostgreSQL.",
+      "Designed modular Express.js REST APIs to orchestrate multiple third-party AI and media-processing services with structured error handling.",
+    ],
+    overview: {
+      problem:
+        "Creators and job seekers constantly juggle separate subscriptions and tabs for writing assistants, resume feedback, image generators, and background removers.",
+      solution:
+        "QuickAI consolidates text and visual AI workflows into a single authenticated SaaS workspace, unifying Gemini, Clipdrop, and Cloudinary behind a clean dashboard with persistent creation history.",
+      role: "Full Stack Developer",
+      timeline: "Dec 2025",
+    },
+    architecture: {
+      summary:
+        "A React SPA communicates with a modular Node.js/Express backend secured by Clerk JWT verification, dispatching tasks to specialized AI/media APIs and persisting user history in serverless Neon PostgreSQL.",
+      asciiFlow: `[React + Tailwind SaaS Workspace]
+       │ (Clerk Session Token)
+       ▼
+[Node.js + Express.js API Gateway]
+  ├── Auth Middleware (Clerk Verification)
+  ├── Text AI Service  ──► [Gemini API (Articles & Resume Review)]
+  ├── Image Gen Service ──► [Clipdrop Text-to-Image API]
+  └── Media Transform  ──► [Cloudinary (BG & Object Removal)]
+       │
+       ▼
+[Neon Serverless PostgreSQL (Users, Usage & Creations)]`,
+      nodes: [
+        {
+          layer: "Frontend Workspace",
+          component: "React + Tailwind CSS",
+          description:
+            "Unified dashboard housing dedicated views for article writing, resume analysis, image generation, and creation history.",
+        },
+        {
+          layer: "Identity & Access",
+          component: "Clerk Authentication",
+          description:
+            "Handles sign-in flows, session tokens, and route protection across both the client and Express middleware.",
+        },
+        {
+          layer: "AI & Media Orchestration",
+          component: "Express.js + Gemini / Clipdrop / Cloudinary",
+          description:
+            "Normalizes request/response contracts and error handling across three distinct third-party AI and media providers.",
+        },
+        {
+          layer: "Persistence",
+          component: "Neon PostgreSQL",
+          description:
+            "Stores user-generated articles, resume reviews, and hosted image URLs with low-latency serverless scaling.",
+        },
+      ],
+    },
+    decisions: [
+      {
+        title: "Dedicated Provider Per Modality Instead of One-Size-Fits-All",
+        rationale:
+          "Pairing Gemini for text reasoning, Clipdrop for image synthesis, and Cloudinary for pixel-level background/object removal delivered higher output quality than forcing one API to handle every task.",
+        tradeoff:
+          "Increased API key management and required normalized error handling for different rate limits and payload formats.",
+      },
+      {
+        title: "Clerk + Neon PostgreSQL for Rapid SaaS Delivery",
+        rationale:
+          "Offloading auth flows to Clerk and database provisioning to serverless Neon allowed focusing engineering effort on AI orchestration and UX.",
+        tradeoff:
+          "Introduces vendor dependency on Clerk's session SDK and webhook sync for user metadata.",
+      },
+    ],
+    metricsAndOutcomes: [
+      "Unified 4 distinct AI workflows (article generation, resume review, text-to-image, and background/object removal) under a single dashboard.",
+      "Zero unhandled upstream API crashes through centralized Express error middleware and input validation.",
+    ],
+    retrospective: {
+      lessonsLearned:
+        "Large image transformation payloads and LLM responses can feel sluggish without feedback—adding optimistic loading states and streaming-ready UI patterns noticeably improved perceived responsiveness.",
+      futureRoadmap: [
+        "Add token-streaming responses for article generation and resume reviews.",
+        "Introduce tiered usage quotas and Stripe/Razorpay subscription billing.",
+      ],
+    },
+  },
   {
     slug: "carecircle",
     name: "CareCircle",
@@ -180,7 +376,7 @@ export const PROJECTS_DATA: ProjectCaseStudy[] = [
     status: "Live",
     year: "2026",
     category: "Frontend",
-    live: "https://lanos-beta.vercel.app",
+    live: "https://lanositsolutions.com",
     technologies: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
     highlights: [
       "Built a multi-tenant web platform unifying EdTech, IT Solutions, and R&D portals under a cohesive design system.",
