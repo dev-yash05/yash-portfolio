@@ -1,3 +1,19 @@
+export interface PortableTextSpan {
+  _type?: string;
+  _key?: string;
+  text?: string;
+}
+
+export interface PortableTextBlockItem {
+  _type: string;
+  _key?: string;
+  style?: string;
+  children?: PortableTextSpan[];
+  code?: string;
+  diagramCaption?: string;
+  [key: string]: unknown;
+}
+
 export interface BlogSection {
   id: string;
   heading: string;
@@ -6,15 +22,57 @@ export interface BlogSection {
   diagramCaption?: string;
 }
 
+export type BlogTag =
+  | "Engineering"
+  | "Architecture"
+  | "Next.js"
+  | "Backend"
+  | "Personal";
+
 export interface BlogPost {
   slug: string;
   title: string;
   summary: string;
   publishedAt: string;
   readingTime: string;
-  tags: ("Engineering" | "Architecture" | "Next.js" | "Backend" | "Personal")[];
+  tags: BlogTag[];
   coverSubtitle: string;
-  sections: BlogSection[];
+  sections?: BlogSection[];
+  body?: PortableTextBlockItem[];
+}
+
+export function slugifyHeading(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
+export function extractBlogSections(
+  post: BlogPost,
+): { id: string; label: string }[] {
+  if (post.body && post.body.length > 0) {
+    return post.body
+      .filter((block) => block._type === "block" && block.style === "h2")
+      .map((block) => {
+        const label = (block.children ?? [])
+          .map((child) => child.text ?? "")
+          .join("")
+          .trim();
+        return {
+          id: slugifyHeading(label) || block._key || "section",
+          label,
+        };
+      })
+      .filter((sec) => Boolean(sec.label));
+  }
+
+  return (post.sections ?? []).map((sec) => ({
+    id: sec.id,
+    label: sec.heading,
+  }));
 }
 
 export const BLOG_POSTS: BlogPost[] = [

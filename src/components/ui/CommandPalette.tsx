@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
@@ -11,17 +11,26 @@ import {
   MagnifyingGlassIcon,
   LayersIcon,
 } from "@radix-ui/react-icons";
-import { PROJECTS_DATA } from "@/lib/projects-data";
-import { BLOG_POSTS } from "@/lib/blog-data";
+import type { BlogPost } from "@/lib/blog-data";
+import type { ProjectCaseStudy } from "@/lib/projects-data";
 
-export function CommandPalette() {
+export interface CommandPaletteProps {
+  projects: Pick<ProjectCaseStudy, "slug" | "name" | "category">[];
+  posts: Pick<BlogPost, "slug" | "title" | "publishedAt">[];
+}
+
+const emptySubscribe = () => () => {};
+
+export function CommandPalette({ projects, posts }: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const router = useRouter();
 
   useEffect(() => {
-    setMounted(true);
-
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -147,7 +156,7 @@ export function CommandPalette() {
                       </div>
                     }
                   >
-                    {PROJECTS_DATA.map((proj) => (
+                    {projects.map((proj) => (
                       <Command.Item
                         key={proj.slug}
                         value={`${proj.name} ${proj.category}`}
@@ -174,7 +183,7 @@ export function CommandPalette() {
                       </div>
                     }
                   >
-                    {BLOG_POSTS.map((post) => (
+                    {posts.map((post) => (
                       <Command.Item
                         key={post.slug}
                         value={post.title}

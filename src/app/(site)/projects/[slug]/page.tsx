@@ -8,11 +8,8 @@ import {
   GitHubLogoIcon,
   CheckCircledIcon,
 } from "@radix-ui/react-icons";
-import {
-  PROJECTS_DATA,
-  TECH_ICONS,
-  getProjectBySlug,
-} from "@/lib/projects-data";
+import { TECH_ICONS } from "@/lib/projects-data";
+import { getProjectBySlug, getProjectSlugs } from "@/sanity/lib/queries";
 import { ReadingProgressPill } from "@/components/ui/ReadingProgressPill";
 import { SystemArchitecturePlayground } from "@/components/projects/SystemArchitecturePlayground";
 
@@ -21,10 +18,9 @@ const playfair = Playfair_Display({
   weight: ["600", "700"],
 });
 
-export function generateStaticParams() {
-  return PROJECTS_DATA.map((project) => ({
-    slug: project.slug,
-  }));
+export async function generateStaticParams() {
+  const slugs = await getProjectSlugs();
+  return slugs.length > 0 ? slugs : [{ slug: "carecircle" }];
 }
 
 const CASE_STUDY_SECTIONS = [
@@ -68,7 +64,7 @@ async function ProjectContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await getProjectBySlug(slug);
 
   if (!project) {
     notFound();

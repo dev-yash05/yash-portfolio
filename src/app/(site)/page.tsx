@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {
   GitHubLogoIcon,
   LinkedInLogoIcon,
@@ -9,16 +10,46 @@ import {
 import { ProjectsSection } from "@/components/layout/ProjectsSection";
 import { BlogSection } from "@/components/layout/BlogSection";
 import { InteractiveAvatar } from "@/components/animations/InteractiveAvatar";
+import { getExperiences, getProjects } from "@/sanity/lib/queries";
 
-const EXPERIENCES = [
-  {
-    company: "Lanos IT Solutions",
-    role: "Full Stack Java Developer Intern",
-    date: "Feb 2026 – Present",
-    location: "Sagar, India (On-Site)",
-    active: true,
-  },
-];
+async function ExperienceList() {
+  const experiences = await getExperiences();
+
+  return (
+    <div className="space-y-8">
+      {experiences.map((exp, i) => (
+        <div
+          key={`${exp.company}-${exp.role}-${i}`}
+          className="flex flex-col sm:flex-row sm:items-baseline justify-between group"
+        >
+          <div>
+            <h3 className="font-semibold text-foreground flex items-center gap-2.5 text-base transition-colors">
+              {exp.company}
+              {exp.active && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent border border-accent/30 shadow-[0_0_12px_rgba(204,255,0,0.15)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse"></span>
+                  Working
+                </span>
+              )}
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1 transition-colors font-medium">
+              {exp.role}
+            </p>
+          </div>
+          <div className="text-sm text-muted-foreground/80 font-mono text-left sm:text-right mt-2 sm:mt-0 transition-colors">
+            <p>{exp.date}</p>
+            <p className="text-xs">{exp.location}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+async function ProjectsLoader() {
+  const projects = await getProjects();
+  return <ProjectsSection projects={projects} />;
+}
 
 export default function HomePage() {
   return (
@@ -108,40 +139,32 @@ export default function HomePage() {
           </span>
         </div>
 
-        <div className="space-y-8">
-          {EXPERIENCES.map((exp, i) => (
-            <div
-              key={i}
-              className="flex flex-col sm:flex-row sm:items-baseline justify-between group"
-            >
-              <div>
-                <h3 className="font-semibold text-foreground flex items-center gap-2.5 text-base transition-colors">
-                  {exp.company}
-                  {exp.active && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent border border-accent/30 shadow-[0_0_12px_rgba(204,255,0,0.15)]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse"></span>
-                      Working
-                    </span>
-                  )}
-                </h3>
-                <p className="text-sm text-muted-foreground mt-1 transition-colors font-medium">
-                  {exp.role}
-                </p>
-              </div>
-              <div className="text-sm text-muted-foreground/80 font-mono text-left sm:text-right mt-2 sm:mt-0 transition-colors">
-                <p>{exp.date}</p>
-                <p className="text-xs">{exp.location}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <Suspense
+          fallback={
+            <div className="h-16 rounded-lg bg-muted/40 animate-pulse" />
+          }
+        >
+          <ExperienceList />
+        </Suspense>
       </section>
 
       {/* INTERACTIVE PROJECTS SECTION */}
-      <ProjectsSection />
+      <Suspense
+        fallback={
+          <div className="h-64 rounded-xl bg-muted/40 animate-pulse" />
+        }
+      >
+        <ProjectsLoader />
+      </Suspense>
 
       {/* BLOG SECTION */}
-      <BlogSection />
+      <Suspense
+        fallback={
+          <div className="h-64 rounded-xl bg-muted/40 animate-pulse" />
+        }
+      >
+        <BlogSection />
+      </Suspense>
     </div>
   );
 }

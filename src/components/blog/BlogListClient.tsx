@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Playfair_Display } from "next/font/google";
 import { CalendarIcon, ArrowRightIcon } from "@radix-ui/react-icons";
-import { BLOG_POSTS } from "@/lib/blog-data";
+import type { BlogPost, BlogTag } from "@/lib/blog-data";
 import { cn } from "@/lib/utils";
+import { BlogEngagementBar } from "./BlogEngagementBar";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -18,9 +19,10 @@ const ALL_TAGS = [
   "Backend",
   "Architecture",
   "Next.js",
+  "Personal",
 ] as const;
 
-export default function BlogIndexPage() {
+export function BlogListClient({ posts }: { posts: BlogPost[] }) {
   const [selectedTag, setSelectedTag] = useState<string>("All");
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number }>({
@@ -30,14 +32,21 @@ export default function BlogIndexPage() {
 
   const filteredPosts =
     selectedTag === "All"
-      ? BLOG_POSTS
-      : BLOG_POSTS.filter((post) => post.tags.includes(selectedTag as any));
+      ? posts
+      : posts.filter((post) => post.tags.includes(selectedTag as BlogTag));
 
-  const hoveredPost = BLOG_POSTS.find((p) => p.slug === hoveredSlug);
+  const hoveredPost = posts.find((p) => p.slug === hoveredSlug);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     setCursorPos({ x: e.clientX, y: e.clientY });
   };
+
+  const visibleTags = ALL_TAGS.filter(
+    (tag) =>
+      tag === "All" ||
+      tag !== "Personal" ||
+      posts.some((p) => p.tags.includes("Personal")),
+  );
 
   return (
     <div
@@ -56,11 +65,11 @@ export default function BlogIndexPage() {
 
       {/* TAG FILTER PILLS WITH COUNTS */}
       <div className="flex flex-wrap items-center gap-2">
-        {ALL_TAGS.map((tag) => {
+        {visibleTags.map((tag) => {
           const count =
             tag === "All"
-              ? BLOG_POSTS.length
-              : BLOG_POSTS.filter((p) => p.tags.includes(tag as any)).length;
+              ? posts.length
+              : posts.filter((p) => p.tags.includes(tag as BlogTag)).length;
           const isActive = selectedTag === tag;
 
           return (
@@ -92,54 +101,61 @@ export default function BlogIndexPage() {
 
       {/* BLOG POSTS LIST WITH BLUR-ON-SIBLING-HOVER */}
       <div className="space-y-8 pt-2">
-        {filteredPosts.map((post) => {
-          const isDimmed = hoveredSlug !== null && hoveredSlug !== post.slug;
+        {filteredPosts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No blog posts yet.</p>
+        ) : (
+          filteredPosts.map((post) => {
+            const isDimmed = hoveredSlug !== null && hoveredSlug !== post.slug;
 
-          return (
-            <Link
-              key={post.slug}
-              href={`/blog/${post.slug}`}
-              onMouseEnter={() => setHoveredSlug(post.slug)}
-              onMouseLeave={() => setHoveredSlug(null)}
-              className={cn(
-                "group flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6 transition-all duration-300",
-                isDimmed && "blur-[2px] opacity-35",
-              )}
-            >
-              <div className="space-y-2 max-w-xl">
-                <h2 className="text-base font-semibold text-foreground group-hover:text-accent transition-colors">
-                  {post.title}
-                </h2>
-                <p className="text-sm text-muted-foreground leading-relaxed transition-colors">
-                  {post.summary}
-                </p>
+            return (
+              <Link
+                key={post.slug}
+                href={`/blog/${post.slug}`}
+                onMouseEnter={() => setHoveredSlug(post.slug)}
+                onMouseLeave={() => setHoveredSlug(null)}
+                className={cn(
+                  "group flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6 transition-all duration-300",
+                  isDimmed && "blur-[2px] opacity-35",
+                )}
+              >
+                <div className="space-y-2 max-w-xl">
+                  <h2 className="text-base font-semibold text-foreground group-hover:text-accent transition-colors">
+                    {post.title}
+                  </h2>
+                  <p className="text-sm text-muted-foreground leading-relaxed transition-colors">
+                    {post.summary}
+                  </p>
 
-                {/* TAG CHIPS */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  {post.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-md bg-muted/60 border border-border px-2 py-0.5 text-[11px] text-muted-foreground font-medium"
-                    >
-                      {tag}
+                  {/* TAG CHIPS */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {post.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md bg-muted/60 border border-border px-2 py-0.5 text-[11px] text-muted-foreground font-medium"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* DATE & ENGAGEMENT */}
+                  <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-muted-foreground/80">
+                    <span className="inline-flex items-center gap-2">
+                      <CalendarIcon className="h-3.5 w-3.5" />
+                      <span>{post.publishedAt}</span>
                     </span>
-                  ))}
+                    <BlogEngagementBar slug={post.slug} variant="inline" />
+                  </div>
                 </div>
 
-                {/* DATE */}
-                <div className="flex items-center gap-2 pt-1 text-xs text-muted-foreground/80">
-                  <CalendarIcon className="h-3.5 w-3.5" />
-                  <span>{post.publishedAt}</span>
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors shrink-0">
+                  <span>Read more</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                 </div>
-              </div>
-
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors shrink-0">
-                <span>Read more</span>
-                <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-              </div>
-            </Link>
-          );
-        })}
+              </Link>
+            );
+          })
+        )}
       </div>
 
       {/* FLOATING CURSOR PREVIEW CARD (Desktop Only) */}

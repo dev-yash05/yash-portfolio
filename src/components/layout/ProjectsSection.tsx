@@ -8,9 +8,9 @@ import {
   GitHubLogoIcon,
 } from "@radix-ui/react-icons";
 import { cn } from "@/lib/utils";
-import { PROJECTS_DATA, TECH_ICONS } from "@/lib/projects-data";
+import { TECH_ICONS, type ProjectCaseStudy } from "@/lib/projects-data";
 
-export function ProjectsSection() {
+export function ProjectsSection({ projects }: { projects: ProjectCaseStudy[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggleProject = (index: number) => {
@@ -29,7 +29,7 @@ export function ProjectsSection() {
       </div>
 
       <div className="space-y-6">
-        {PROJECTS_DATA.map((project, index) => {
+        {projects.map((project, index) => {
           const isOpen = openIndex === index;
 
           return (

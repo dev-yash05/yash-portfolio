@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import {
@@ -11,7 +11,7 @@ import {
   ReaderIcon,
   FileTextIcon,
 } from "@radix-ui/react-icons";
-import { CommandPalette } from "@/components/ui/CommandPalette";
+import { CommandPalette, type CommandPaletteProps } from "@/components/ui/CommandPalette";
 
 const NAV_LINKS = [
   { href: "/", label: "Home", icon: HomeIcon },
@@ -20,11 +20,18 @@ const NAV_LINKS = [
   { href: "/resume", label: "Resume", icon: FileTextIcon },
 ];
 
-export function Navbar() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+const emptySubscribe = () => () => {};
 
-  useEffect(() => setMounted(true), []);
+export function Navbar({
+  projects = [],
+  posts = [],
+}: Partial<CommandPaletteProps>) {
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   return (
     <header className="sticky top-0 z-40 mx-auto w-full max-w-3xl px-4 sm:px-6 py-4 flex items-center justify-between bg-background/80 backdrop-blur-md border-b border-transparent transition-colors duration-200">
@@ -43,7 +50,7 @@ export function Navbar() {
       </nav>
 
       <div className="flex items-center gap-2">
-        <CommandPalette />
+        <CommandPalette projects={projects} posts={posts} />
         <button
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
           className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-muted/50 text-muted-foreground hover:bg-muted hover:border-foreground/20 hover:text-foreground transition-all duration-150"

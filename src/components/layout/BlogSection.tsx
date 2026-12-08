@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { CalendarIcon, ArrowRightIcon } from "@radix-ui/react-icons";
-import { BLOG_POSTS } from "@/lib/blog-data";
+import { getPosts } from "@/sanity/lib/queries";
+import { BlogEngagementBar } from "@/components/blog/BlogEngagementBar";
 
-export function BlogSection() {
-  const recentPosts = BLOG_POSTS.slice(0, 3);
+export async function BlogSection() {
+  const posts = await getPosts();
+  const recentPosts = posts.slice(0, 3);
 
   return (
     <section className="space-y-6">
@@ -25,9 +27,12 @@ export function BlogSection() {
               <p className="text-sm text-muted-foreground leading-relaxed transition-colors">
                 {post.summary}
               </p>
-              <div className="flex items-center gap-2 pt-1 text-xs text-muted-foreground/70 transition-colors">
-                <CalendarIcon className="h-3.5 w-3.5" />
-                <span>{post.publishedAt}</span>
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-muted-foreground/70 transition-colors">
+                <span className="inline-flex items-center gap-2">
+                  <CalendarIcon className="h-3.5 w-3.5" />
+                  <span>{post.publishedAt}</span>
+                </span>
+                <BlogEngagementBar slug={post.slug} variant="inline" />
               </div>
             </div>
 

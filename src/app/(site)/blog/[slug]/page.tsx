@@ -3,18 +3,23 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Playfair_Display } from "next/font/google";
 import { ArrowLeftIcon, CalendarIcon, ClockIcon } from "@radix-ui/react-icons";
-import { BLOG_POSTS, getBlogBySlug } from "@/lib/blog-data";
+import { extractBlogSections } from "@/lib/blog-data";
+import { getPostBySlug, getPostSlugs } from "@/sanity/lib/queries";
 import { ReadingProgressPill } from "@/components/ui/ReadingProgressPill";
+import { BlogBodyRenderer } from "@/components/blog/BlogBodyRenderer";
+import { BlogEngagementBar } from "@/components/blog/BlogEngagementBar";
+import { BlogCommentsSection } from "@/components/blog/BlogCommentsSection";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
   weight: ["600", "700"],
 });
 
-export function generateStaticParams() {
-  return BLOG_POSTS.map((post) => ({
-    slug: post.slug,
-  }));
+export async function generateStaticParams() {
+  const slugs = await getPostSlugs();
+  return slugs.length > 0
+    ? slugs
+    : [{ slug: "transactional-outbox-spring-boot" }];
 }
 
 function BlogPostSkeleton() {
@@ -52,20 +57,19 @@ function BlogPostSkeleton() {
 
 async function BlogContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = getBlogBySlug(slug);
+  const post = await getPostBySlug(slug);
 
   if (!post) {
     notFound();
   }
 
-  const pillSections = post.sections.map((sec) => ({
-    id: sec.id,
-    label: sec.heading,
-  }));
+  const pillSections = extractBlogSections(post);
 
   return (
     <>
-      <ReadingProgressPill sections={pillSections} />
+      {pillSections.length > 0 && (
+        <ReadingProgressPill sections={pillSections} />
+      )}
 
       {/* GRID-PATTERNED HERO CARD */}
       <div className="relative flex min-h-65 flex-col justify-between rounded-xl border border-border bg-card p-8 text-card-foreground shadow-xl bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-size-[22px_22px] transition-colors">
@@ -120,43 +124,13 @@ async function BlogContent({ params }: { params: Promise<{ slug: string }> }) {
         </div>
       </header>
 
-      {/* ARTICLE BODY SECTIONS */}
-      <div className="space-y-12">
-        {post.sections.map((section) => (
-          <section
-            key={section.id}
-            id={section.id}
-            className="space-y-5 scroll-mt-24"
-          >
-            <h2
-              className={`${playfair.className} text-2xl text-foreground font-bold tracking-tight`}
-            >
-              {section.heading}
-            </h2>
+      {/* ARTICLE BODY */}
+      <BlogBodyRenderer post={post} />
 
-            {section.paragraphs.map((para, i) => (
-              <p
-                key={i}
-                className="text-sm sm:text-base text-foreground/90 leading-relaxed font-normal"
-              >
-                {para}
-              </p>
-            ))}
-
-            {section.codeOrFlow && (
-              <div className="my-6 rounded-xl border border-border bg-muted/40 p-6 overflow-x-auto space-y-3 transition-colors">
-                <pre className="text-xs font-mono text-foreground leading-relaxed">
-                  {section.codeOrFlow}
-                </pre>
-                {section.diagramCaption && (
-                  <p className="text-xs text-muted-foreground font-mono pt-2 border-t border-border">
-                    {section.diagramCaption}
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-        ))}
+      {/* VIEWS, LIKES & DISCUSSION */}
+      <div className="space-y-8 pt-4">
+        <BlogEngagementBar slug={post.slug} variant="action" />
+        <BlogCommentsSection slug={post.slug} />
       </div>
     </>
   );
